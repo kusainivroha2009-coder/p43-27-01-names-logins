@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
 class Program
 {
     // 1) Логин студента из ФИО латиницей:
@@ -7,8 +11,41 @@ class Program
     // Пример: "Akhmetova Aigerim Bolatkyzy" → "akhmetova.a", "Shcherbakov Fyodor Pavlovich" → "shcherbako.f"
     static string Login(string latinName)
     {
-        // TODO: напишите решение здесь
-        return "";
+        if (string.IsNullOrWhiteSpace(latinName))
+            return "";
+
+        string[] parts = latinName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+            return "";
+
+        string surnameRaw = parts[0].ToLowerInvariant();
+        string givenNameRaw = parts[1].ToLowerInvariant();
+
+        StringBuilder surnameClean = new StringBuilder();
+        foreach (char c in surnameRaw)
+        {
+            if (c >= 'a' && c <= 'z')
+            {
+                surnameClean.Append(c);
+                if (surnameClean.Length == 10)
+                    break;
+            }
+        }
+
+        char firstInitial = '\0';
+        foreach (char c in givenNameRaw)
+        {
+            if (c >= 'a' && c <= 'z')
+            {
+                firstInitial = c;
+                break;
+            }
+        }
+
+        if (surnameClean.Length == 0 || firstInitial == '\0')
+            return "";
+
+        return $"{surnameClean}.{firstInitial}";
     }
 
     // 2) Логины для всей группы, в том же порядке, что и names.
@@ -17,8 +54,28 @@ class Program
     // Пример: "Kim Anna", "Kim Aleksei", "Li Yan", "Kim Arina" → "kim.a", "kim.a2", "li.y", "kim.a3"
     static string[] UniqueLogins(string[] names)
     {
-        // TODO: напишите решение здесь
-        return new string[0];
+        if (names == null)
+            return Array.Empty<string>();
+
+        string[] result = new string[names.Length];
+        Dictionary<string, int> counts = new Dictionary<string, int>();
+
+        for (int i = 0; i < names.Length; i++)
+        {
+            string baseLogin = Login(names[i]);
+            if (!counts.ContainsKey(baseLogin))
+            {
+                counts[baseLogin] = 1;
+                result[i] = baseLogin;
+            }
+            else
+            {
+                counts[baseLogin]++;
+                result[i] = $"{baseLogin}{counts[baseLogin]}";
+            }
+        }
+
+        return result;
     }
 
     // 3) Проверка пароля. Верните причину по ПЕРВОМУ нарушенному правилу, в таком порядке:
@@ -33,8 +90,48 @@ class Program
     // Пример: CheckPassword("kim.a", "Kim12345a") → "содержит логин"
     static string CheckPassword(string login, string password)
     {
-        // TODO: напишите решение здесь
-        return "";
+        password ??= "";
+        login ??= "";
+
+        if (password.Length < 8)
+            return "короче 8 символов";
+
+        if (password.Contains(' '))
+            return "есть пробел";
+
+        bool hasDigit = false;
+        bool hasUpperLatin = false;
+        bool hasLowerLatin = false;
+
+        foreach (char c in password)
+        {
+            if (c >= '0' && c <= '9')
+                hasDigit = true;
+            else if (c >= 'A' && c <= 'Z')
+                hasUpperLatin = true;
+            else if (c >= 'a' && c <= 'z')
+                hasLowerLatin = true;
+        }
+
+        if (!hasDigit)
+            return "нет цифры";
+
+        if (!hasUpperLatin)
+            return "нет заглавной буквы";
+
+        if (!hasLowerLatin)
+            return "нет строчной буквы";
+
+        int dotIndex = login.IndexOf('.');
+        string loginPrefix = dotIndex >= 0 ? login.Substring(0, dotIndex) : login;
+
+        if (loginPrefix.Length > 0 &&
+            password.IndexOf(loginPrefix, StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return "содержит логин";
+        }
+
+        return "надёжный";
     }
 
     static void Main(string[] args)
